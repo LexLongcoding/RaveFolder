@@ -14,6 +14,7 @@
 class ScopeView : public juce::Component
 {
 public:
+    double paintMs = 0.0;   // its last paint() (the editor's frame-rate safety valve reads it)
     ScopeView();
     void update (const rave::ScopeBuffer&, double sampleRate, float windowMs);
     void setFrozen (bool f) { frozen = f; }
@@ -23,10 +24,10 @@ public:
     float hue = 0.0f;   // output trace colour drift, set by the editor
 
 private:
-    juce::Path makeTrace (const std::vector<float>& data, juce::Rectangle<float> area, float scale) const;
+    juce::Path makeTrace (const std::vector<float>& data, juce::Rectangle<float> area, float scale, int columnPx = 1) const;
 
     std::vector<float> rawIn, rawOut, in, out;
-    std::array<std::vector<float>, 3> ghosts;
+    std::array<std::vector<float>, 2> ghosts;
     int ghostHead = 0;
     float scale = 1.0f, windowMs = 20.0f, lastIn = 0.0f;
     bool frozen = false, showInput = true, triggered = false;

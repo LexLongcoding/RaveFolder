@@ -27,7 +27,8 @@ namespace theme
     juce::Font mono (float height);      // Share Tech Mono
 
     // A neon tube: soft wide halo, brighter body and a white-hot core.
-    void glowStroke (juce::Graphics&, const juce::Path&, juce::Colour, float width, float intensity = 1.0f);
+    void glowStroke (juce::Graphics&, const juce::Path&, juce::Colour, float width, float intensity = 1.0f,
+                     juce::PathStrokeType::JointStyle joints = juce::PathStrokeType::curved);
     void glowLine (juce::Graphics&, juce::Line<float>, juce::Colour, float width, float intensity = 1.0f);
     void glowText (juce::Graphics&, const juce::String&, juce::Rectangle<float>, juce::Font, juce::Colour,
                    juce::Justification = juce::Justification::centred, float intensity = 1.0f);

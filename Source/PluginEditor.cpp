@@ -45,8 +45,6 @@ RaveFolderEditor::RaveFolderEditor (RaveFolderProcessor& p) : AudioProcessorEdit
     addAndMakeVisible (osBox);
     osAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, ids::oversampling, osBox);
 
-    lightsKnob.setTooltip ("Light show brightness (0 = lights off)");
-    attachKnob (lightsKnob, ids::lights);
 
     // ---- scope
     addAndMakeVisible (scope);
@@ -178,14 +176,25 @@ int RaveFolderEditor::getChoice (const char* paramId) const
 
 void RaveFolderEditor::refresh (float dt)
 {
+    if (! isShowing() && getPeer() != nullptr)
+        return;                                    // (hidden: nothing to draw)
+    // The safety valve: if this machine draws the scope slowly, tick less often, so the editor never takes more
+    // than a fraction of the host's UI thread.
+    scopeMs += (scope.paintMs - scopeMs) * 0.1;
+    const int hz = scopeMs > 10.0 ? 12 : scopeMs > 5.0 ? 20 : 30;
+    if (hz != timerHz)
+    {
+        timerHz = hz;
+        startTimerHz (hz);
+    }
+
     const float inPk = proc.inPeak.exchange (0.0f);
     const float outPk = proc.outPeak.exchange (0.0f);
     inPeakShown = juce::jmax (inPk, inPeakShown * 0.85f);
     outPeakShown = juce::jmax (outPk, outPeakShown * 0.85f);
 
+    juce::ignoreUnused (dt);
     const bool lfoOn = proc.apvts.getRawParameterValue (ids::lfoOn)->load() > 0.5f;
-    const float lfo = lfoOn ? proc.lfoValue.load() : 0.0f;
-    lights.advance (dt, outPeakShown, lfo, proc.apvts.getRawParameterValue (ids::lights)->load());
 
     scope.update (proc.scope, proc.scopeSampleRate.load(), proc.apvts.getRawParameterValue (ids::scopeTime)->load());
     const int mode = juce::jlimit (0, 3, getChoice (ids::mode));
@@ -204,35 +213,54 @@ void RaveFolderEditor::refresh (float dt)
     if (presetBox.getSelectedId() != proc.getCurrentProgram() + 1)
         presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
 
-    const float pulse = lights.pulse();
-    for (auto* k : { &driveKnob, &foldKnob, &symKnob, &stagesKnob, &toneKnob, &mixKnob, &outputKnob })
-        k->pulse = pulse;
+    // Only what moves: the displays, the meters, the LFO orb, the knobs the LFO is moving and the glowsticks.
+    scope.repaint();
+    transfer.repaint();
+    repaint (1010, 404, 26, 140);                  // the in / out meters
+    repaint (30, 650, 330, 64);                    // the LFO orb and its wave name
+    for (auto* k : { &driveKnob, &foldKnob, &symKnob, &toneKnob, &mixKnob })
+        if (k->modPosition && k->modPosition() >= 0.0f)
+            k->repaint();
+    if (lfoOn)
+        for (auto& st : sticks)
+            st->repaint();
+}
 
-    repaint();
+void RaveFolderEditor::buildLayers (float scale)
+{
+    layerScale = scale;
+    const int w = juce::roundToInt (static_cast<float> (getWidth()) * scale);
+    const int h = juce::roundToInt (static_cast<float> (getHeight()) * scale);
+    const auto bounds = getLocalBounds().toFloat();
+
+    // everything that never moves, in one opaque image: the background, the five panels, the header's labels
+    backLayer = juce::Image (juce::Image::RGB, w, h, false);
+    juce::Graphics g (backLayer);
+    g.addTransform (juce::AffineTransform::scale (scale));
+    backdrop::paint (g, bounds);
+    g.setFont (theme::display (10.0f));
+    g.setColour (theme::col::dim);
+    g.drawText ("PRESET", juce::Rectangle<float> (594.0f, 8.0f, 200.0f, 12.0f), juce::Justification::centredLeft);
+    g.drawText ("QUALITY", juce::Rectangle<float> (872.0f, 8.0f, 80.0f, 12.0f), juce::Justification::centredLeft);
+    theme::panel (g, scopePanel, "OSCILLOSCOPE", theme::col::pink, 0.5f);
+    theme::panel (g, transferPanel, "FOLD CURVE", theme::col::lime, 0.5f);
+    theme::panel (g, folderPanel, "WAVE FOLDER", theme::col::cyan, 0.5f);
+    theme::panel (g, lfoPanel, "LFO", theme::col::yellow, 0.5f);
+    theme::panel (g, modPanel, "GLOWSTICK MOD", theme::col::purple, 0.5f);
 }
 
 void RaveFolderEditor::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    lights.paintBackground (g, bounds);
-    lights.paintLogo (g, { 24.0f, 6.0f, 360.0f, 70.0f });
-    lights.paintGlowsticks (g, { 378.0f, 14.0f, 150.0f, 56.0f });
+    const float scale = juce::jlimit (1.0f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    if (backLayer.isNull() || std::abs (scale - layerScale) > 0.01f
+        || backLayer.getWidth() != juce::roundToInt (static_cast<float> (getWidth()) * scale))
+        buildLayers (scale);
 
-    // header labels
-    g.setFont (theme::display (10.0f));
-    g.setColour (theme::col::dim);
-    g.drawText ("PRESET", juce::Rectangle<float> (594.0f, 8.0f, 200.0f, 12.0f), juce::Justification::centredLeft);
-    g.drawText ("QUALITY", juce::Rectangle<float> (872.0f, 8.0f, 80.0f, 12.0f), juce::Justification::centredLeft);
+    g.drawImage (backLayer, bounds);
 
-    const float pulse = lights.pulse();
     const bool lfoOn = proc.apvts.getRawParameterValue (ids::lfoOn)->load() > 0.5f;
     const float lfo = lfoOn ? proc.lfoValue.load() : 0.0f;
-
-    theme::panel (g, scopePanel, "OSCILLOSCOPE", theme::col::pink, pulse);
-    theme::panel (g, transferPanel, "FOLD CURVE", theme::col::lime, pulse);
-    theme::panel (g, folderPanel, "WAVE FOLDER", theme::col::cyan, pulse);
-    theme::panel (g, lfoPanel, "LFO", theme::col::yellow, lfoOn ? 0.5f + 0.5f * lfo : 0.0f);
-    theme::panel (g, modPanel, "GLOWSTICK MOD", theme::col::purple, pulse);
 
     // LFO orb: glows with the LFO's current value
     {
@@ -265,6 +293,7 @@ void RaveFolderEditor::paint (juce::Graphics& g)
         meter (1016.0f, inPeakShown, theme::col::cyan);
         meter (1025.0f, outPeakShown, theme::col::pink);
     }
+
 }
 
 void RaveFolderEditor::resized()
@@ -274,7 +303,6 @@ void RaveFolderEditor::resized()
     presetBox.setBounds (592, 22, 228, 36);
     nextButton.setBounds (822, 24, 30, 32);
     osBox.setBounds (870, 22, 82, 36);
-    lightsKnob.setBounds (966, 2, 76, 80);
 
     // scope row
     scope.setBounds (32, 112, 592, 252);

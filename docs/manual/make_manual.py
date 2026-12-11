@@ -213,8 +213,8 @@ def annotated_overview():
     dr = ImageDraw.Draw(im)
     font = ImageFont.truetype(os.path.join(FONTS, "DecuDisplay-Black.ttf"), 30)
     # 1x editor coordinates of each call-out (the screenshot is 2x)
-    marks = [(1, 12, 30), (2, 370, 24), (3, 546, 40), (4, 861, 40), (5, 1044, 64), (6, 34, 142), (7, 750, 142),
-             (8, 30, 438), (9, 300, 438), (10, 35, 617), (11, 350, 602), (12, 676, 617)]
+    marks = [(1, 12, 30), (2, 370, 24), (3, 546, 40), (4, 861, 40), (5, 34, 142), (6, 750, 142),
+             (7, 30, 438), (8, 300, 438), (9, 35, 617), (10, 350, 602), (11, 676, 617)]
     marks = [(n, x * 2, y * 2) for n, x, y in marks]
     for n, x, y in marks:
         r = 26
@@ -274,7 +274,7 @@ annotated_overview()
 story = [NextPageTemplate("body"), PageBreak()]
 
 TOC = ["1  Welcome", "2  Installing", "3  Quick start", "4  The editor", "5  The wave folder",
-       "6  Oscilloscope and fold curve", "7  LFO", "8  Glowstick mod", "9  Presets, quality and lights",
+       "6  Oscilloscope and fold curve", "7  LFO", "8  Glowstick mod", "9  Presets and quality",
        "10  Using it in a DAW", "11  Sound design tips", "12  Troubleshooting", "13  Parameter reference",
        "14  Credits and license"]
 story += [P("Contents", "h1")] + [P(t, "toc") for t in TOC]
@@ -288,7 +288,7 @@ story += [P("1  Welcome", "h1"),
             "spray of bright harmonics: the vocal, rubbery, \"west coast\" sound of folded synth bass and leads."),
           P("Folding is easier to hear than to describe, so Rave Folder shows you what it is doing. An oscilloscope draws the "
             "sound going in and the folded sound coming out, and a fold-curve display shows exactly how each level of input "
-            "is folded. A tempo-synced LFO moves the knobs for you, and the whole thing sits under a rave light show."),
+            "is folded. A tempo-synced LFO moves the knobs for you, all in a neon rave look."),
           P("What's inside", "h2")]
 story += bullets([
     "<b>Wave folder</b> with four fold shapes (SINE, TRIANGLE, WARM, WRAP), DRIVE, FOLD, SYMMETRY, up to four cascaded "
@@ -298,7 +298,7 @@ story += bullets([
     "<b>Fold curve</b> display that lights up the part of the curve your signal reaches.",
     "<b>LFO</b> with 8 waves, host sync (4 bars to 1/32, dotted and triplets) or free rate, phase and stereo spread.",
     "<b>Glowstick mod</b>: five depth sliders send the LFO to DRIVE, FOLD, SYMMETRY, TONE and MIX.",
-    "<b>10 presets</b>, and a light show with lasers, spotlights and glowsticks that react to your audio.",
+    "<b>10 presets</b> to start from.",
 ])
 story += [P("Where it comes from", "h2"),
           P("The folding core is the WAVE FOLDER from the Bassline YF-21 acid synth. Rave Folder's SINE mode is that "
@@ -349,18 +349,17 @@ story += [Spacer(1, 6), note("Browse the presets with the <b>&lt;</b> and <b>&gt
 story += [PageBreak(), P("4  The editor", "h1"),
           shot("overview_annotated.png", W * 0.86, "The Rave Folder editor"),
           table([["#", "Section", "What it does"],
-                 ["1", "Logo", "Glows brighter as the output gets louder."],
-                 ["2", "Glowsticks", "Decoration that bobs along with the light show."],
+                 ["1", "Logo", "Rave Folder."],
+                 ["2", "Glowsticks", "Decoration."],
                  ["3", "Preset", "Factory presets. Arrows step through them."],
                  ["4", "Quality", "Oversampling: 1X, 2X, 4X or 8X."],
-                 ["5", "Lights", "Light show brightness. Turn it all the way down to switch the lights off."],
-                 ["6", "Oscilloscope", "Input (cyan) and folded output (pink) waveforms."],
-                 ["7", "Fold curve", "How each input level is folded, at the current settings."],
-                 ["8", "Fold modes", "SINE, TRIANGLE, WARM, WRAP."],
-                 ["9", "Folder knobs", "DRIVE, FOLD, SYMMETRY, STAGES, TONE, MIX, OUTPUT, plus input and output meters."],
-                 ["10", "LFO switches", "LFO ON, SYNC, and the orb that glows with the LFO."],
-                 ["11", "LFO waves and knobs", "8 waves, RATE or DIVISION, PHASE, STEREO."],
-                 ["12", "Glowstick mod", "How much the LFO moves each of five knobs."]],
+                 ["5", "Oscilloscope", "Input (cyan) and folded output (pink) waveforms."],
+                 ["6", "Fold curve", "How each input level is folded, at the current settings."],
+                 ["7", "Fold modes", "SINE, TRIANGLE, WARM, WRAP."],
+                 ["8", "Folder knobs", "DRIVE, FOLD, SYMMETRY, STAGES, TONE, MIX, OUTPUT, plus input and output meters."],
+                 ["9", "LFO switches", "LFO ON, SYNC, and the orb that glows with the LFO."],
+                 ["10", "LFO waves and knobs", "8 waves, RATE or DIVISION, PHASE, STEREO."],
+                 ["11", "Glowstick mod", "How much the LFO moves each of five knobs."]],
                 [0.35 * inch, 1.5 * inch, 4.65 * inch]),
           Spacer(1, 6),
           P("Knobs: drag up and down (or left and right). Double-click a knob or slider to reset it. Hover over any control "
@@ -488,11 +487,11 @@ story += bullets([
 ])
 
 # 9
-story += [PageBreak(), P("9  Presets, quality and lights", "h1"),
+story += [PageBreak(), P("9  Presets and quality", "h1"),
           shot("header.png", W * 0.75),
           P("Presets", "h2"),
           P("Choose a preset from the menu, or step through with the arrows. Loading a preset sets every sound control. "
-            "It leaves QUALITY, LIGHTS and the scope TIME alone. Your DAW also lists the presets as programs."),
+            "It leaves QUALITY and the scope TIME alone. Your DAW also lists the presets as programs."),
           table([["Preset", "What it does"],
                  ["INIT", "The defaults: sine fold at 35%, LFO gently moving FOLD at 1/2."],
                  ["ACID FOLD", "Extra drive and a little symmetry, a triangle LFO at 1/8 on FOLD and SYMMETRY. For 303-style lines."],
@@ -514,11 +513,7 @@ story += [PageBreak(), P("9  Presets, quality and lights", "h1"),
                  ["2X", "Good for bass and low notes.", "Low", "3 samples"],
                  ["4X (default)", "Clean for most material.", "Medium", "4 samples"],
                  ["8X", "Cleanest, for high leads and heavy folding or STAGES.", "Highest", "5 samples"]],
-                [1.1 * inch, 3.0 * inch, 0.9 * inch, 1.5 * inch]),
-          P("Lights", "h2"),
-          P("The LIGHTS knob sets the brightness of the light show: lasers, spotlights and haze. Everything moves smoothly "
-            "with no strobing. Turn it all the way down to switch the light show off, which also saves a little CPU. "
-            "LIGHTS is saved with your project but can't be automated.")]
+                [1.1 * inch, 3.0 * inch, 0.9 * inch, 1.5 * inch])]
 
 # 10
 story += [PageBreak(), P("10  Using it in a DAW", "h1")]
@@ -565,7 +560,7 @@ story += [PageBreak(), P("12  Troubleshooting", "h1"),
                  ["Scope is scrolling, not still", "It shows FREE when it can't find a cycle (silence, noise, chords). Use FREEZE."],
                  ["Plugin not found by the DAW", "Check the VST3 folder in section 2 and rescan plugins."],
                  ["macOS says it can't be opened", "See \"macOS: the first launch\" in section 2."],
-                 ["The UI uses too much CPU", "Turn LIGHTS down or off, or close the plugin window. The audio doesn't need it open."]],
+                 ["The UI uses too much CPU", "Close the plugin window: the audio doesn't need it open. The window also slows its own frame rate on slow machines."]],
                 [2.1 * inch, 4.4 * inch])]
 
 # 13
@@ -581,7 +576,7 @@ story += [PageBreak(), P("13  Parameter reference", "h1"),
                  ["LFO Division", "4 BARS to 1/32 (15 values)", "1/2"], ["LFO Phase", "0 to 360°", "0°"],
                  ["LFO Stereo", "0 to 180°", "0°"],
                  ["LFO &gt; drive / fold / symmetry / tone / mix", "-100 to +100 %", "0 % (fold +30 %)"],
-                 ["Light Show (not automatable)", "0 to 100 %", "80 %"], ["Scope Time (not automatable)", "2 to 100 ms", "20 ms"]],
+                 ["Scope Time (not automatable)", "2 to 100 ms", "20 ms"]],
                 [2.5 * inch, 2.9 * inch, 1.1 * inch]),
           P("Specifications", "h2")]
 story += bullets([

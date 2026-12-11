@@ -1,7 +1,7 @@
 # Rave Folder
 
 A stereo wavefolder effect (VST3 + Standalone, JUCE) with a live oscilloscope, a fold-curve display,
-a syncable LFO and a rave light show for a UI.
+a syncable LFO, all in a neon rave look.
 
 ![Rave Folder](docs/editor.png)
 
@@ -38,9 +38,9 @@ unchanged: the same `sin()` transfer, the `1 + FOLD x 7` gain law, `SYM x 0.9` o
 - **Fold curve**: the transfer curve at the current LFO-modulated settings. The part your signal actually reaches is
   lit up, and a spark rides the curve at the current input sample. The display uses the same function as the audio
   code (the tests check that they match).
-- **Light show**: sweeping laser fans, drifting colour spotlights, a scrolling floor grid and a hue-cycling neon logo.
-  Brightness follows the output level, and the beams lean with the LFO. The motion is smooth (no strobing), and the
-  **LIGHTS** knob dims it or turns it off.
+- **A light editor**: the window draws its still parts once and repaints only what moves (the scope, the curve, the
+  meters, the knobs the LFO is moving), and slows its own frame rate on slow machines, so it never weighs on your DAW.
+  (1.0.0's animated light show is gone: redrawing the whole window 30 times a second could freeze Cubase on Windows.)
 
 **Presets**: INIT, ACID FOLD, GLOWSTICK WOBBLE, LASER SWEEP, WAREHOUSE GRIT, STROBE GATE, SUB HARMONICS,
 HAPPY HARDCORE, CHILL OUT ROOM and BROKEN SPEAKER. Hosts also see them as programs.
@@ -92,7 +92,7 @@ cmake -B build -DRAVE_BUILD_TESTS=ON && cmake --build build --parallel
 | `Source/DSP/ScopeBuffer.h` | Lock-free audio-to-UI capture for the scope |
 | `Source/PluginProcessor.*` | Oversampling, modulation at 16-sample control rate with per-sample ramps, presets, state |
 | `Source/Parameters.h` / `Presets.h` | Parameter layout and factory presets |
-| `Source/UI/LightShow.*` | Lasers, spotlights, floor grid, neon logo, glowstick ornaments |
+| `Source/UI/Backdrop.*` | The still backdrop: background, floor grid, neon logo, glowstick ornaments |
 | `Source/UI/Displays.*` | Oscilloscope and fold-curve views |
 | `Source/UI/Controls.*` | Neon knob with mod comet, glowstick slider, wave buttons |
 | `Source/UI/Theme.*` | Colours, fonts, glow helpers, LookAndFeel |

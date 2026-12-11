@@ -20,11 +20,12 @@ namespace theme
     juce::Font display (float height) { return juce::Font (juce::FontOptions (displayFace()).withHeight (height)); }
     juce::Font mono (float height)    { return juce::Font (juce::FontOptions (monoFace()).withHeight (height)); }
 
-    void glowStroke (juce::Graphics& g, const juce::Path& path, juce::Colour c, float width, float intensity)
+    void glowStroke (juce::Graphics& g, const juce::Path& path, juce::Colour c, float width, float intensity,
+                     juce::PathStrokeType::JointStyle j)
     {
         intensity = juce::jlimit (0.0f, 1.5f, intensity);
-        const juce::PathStrokeType::JointStyle j = juce::PathStrokeType::curved;
-        const auto cap = juce::PathStrokeType::rounded;
+        // (curved joints put an arc at every vertex: on a dense trace, beveled ones look the same and cost far less)
+        const auto cap = j == juce::PathStrokeType::curved ? juce::PathStrokeType::rounded : juce::PathStrokeType::butt;
         g.setColour (c.withMultipliedAlpha (0.07f * intensity));
         g.strokePath (path, juce::PathStrokeType (width * 5.0f, j, cap));
         g.setColour (c.withMultipliedAlpha (0.16f * intensity));

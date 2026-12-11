@@ -75,11 +75,12 @@ void ScopeView::update (const rave::ScopeBuffer& buf, double sampleRate, float n
     scale += (wanted - scale) * (wanted < scale ? 0.5f : 0.08f);   // shrink fast, grow slowly
 }
 
-juce::Path ScopeView::makeTrace (const std::vector<float>& data, juce::Rectangle<float> area, float s) const
+// columnPx > 1: a lighter trace (min and max per that many pixels), for the soft wide strokes behind the sharp one
+juce::Path ScopeView::makeTrace (const std::vector<float>& data, juce::Rectangle<float> area, float s, int columnPx) const
 {
     juce::Path p;
     if (data.size() < 2) return p;
-    const int cols = juce::jmax (2, static_cast<int> (area.getWidth()));
+    const int cols = juce::jmax (2, static_cast<int> (area.getWidth()) / juce::jmax (1, columnPx));
     const int n = static_cast<int> (data.size());
     const float half = area.getHeight() * 0.5f;
     auto yOf = [&] (float v) { return area.getCentreY() - juce::jlimit (-1.05f, 1.05f, v * s) * half; };
@@ -103,17 +104,18 @@ juce::Path ScopeView::makeTrace (const std::vector<float>& data, juce::Rectangle
             if (data[static_cast<size_t> (i)] < data[static_cast<size_t> (iMin)]) iMin = i;
             if (data[static_cast<size_t> (i)] > data[static_cast<size_t> (iMax)]) iMax = i;
         }
-        const float x = area.getX() + static_cast<float> (c);
+        const float x = area.getX() + area.getWidth() * static_cast<float> (c) / static_cast<float> (cols);
         const float y1 = yOf (data[static_cast<size_t> (juce::jmin (iMin, iMax))]);
         const float y2 = yOf (data[static_cast<size_t> (juce::jmax (iMin, iMax))]);
         if (c == 0) p.startNewSubPath (x, y1); else p.lineTo (x, y1);
-        p.lineTo (x + 0.5f, y2);
+        p.lineTo (x + 0.5f * area.getWidth() / static_cast<float> (cols), y2);
     }
     return p;
 }
 
 void ScopeView::paint (juce::Graphics& g)
 {
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
     const auto r = getLocalBounds().toFloat();
     drawGlass (g, r, 10, 6);
     const auto plot = r.reduced (6.0f, 10.0f);
@@ -129,18 +131,30 @@ void ScopeView::paint (juce::Graphics& g)
         const auto& gh = ghosts[static_cast<size_t> (idx)];
         if (gh.empty()) continue;
         g.setColour (outColour.withAlpha (0.05f + 0.05f * static_cast<float> (k)));
-        g.strokePath (makeTrace (gh, plot, scale), juce::PathStrokeType (1.5f));
+        g.strokePath (makeTrace (gh, plot, scale, 3), juce::PathStrokeType (1.5f, juce::PathStrokeType::beveled));
     }
 
     if (showInput)
     {
         const auto inPath = makeTrace (in, plot, scale);
         g.setColour (theme::col::cyan.withAlpha (0.12f));
-        g.strokePath (inPath, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved));
+        g.strokePath (makeTrace (in, plot, scale, 3), juce::PathStrokeType (5.0f, juce::PathStrokeType::beveled));
         g.setColour (theme::col::cyan.withAlpha (0.7f));
-        g.strokePath (inPath, juce::PathStrokeType (1.3f, juce::PathStrokeType::curved));
+        g.strokePath (inPath, juce::PathStrokeType (1.3f, juce::PathStrokeType::beveled));
     }
-    theme::glowStroke (g, makeTrace (out, plot, scale), outColour, 2.2f, 1.0f);
+    {   // the output's neon: the two soft wide passes on the light trace, the sharp ones on the full trace
+        const auto lite = makeTrace (out, plot, scale, 3), sharp = makeTrace (out, plot, scale);
+        const auto bev = juce::PathStrokeType::beveled;
+        const auto butt = juce::PathStrokeType::butt;
+        g.setColour (outColour.withMultipliedAlpha (0.07f));
+        g.strokePath (lite, juce::PathStrokeType (11.0f, bev, butt));
+        g.setColour (outColour.withMultipliedAlpha (0.16f));
+        g.strokePath (lite, juce::PathStrokeType (6.2f, bev, butt));
+        g.setColour (outColour.withMultipliedAlpha (0.95f));
+        g.strokePath (sharp, juce::PathStrokeType (2.2f, bev, butt));
+        g.setColour (outColour.interpolatedWith (juce::Colours::white, 0.7f).withMultipliedAlpha (0.8f));
+        g.strokePath (sharp, juce::PathStrokeType (0.77f, bev, butt));
+    }
     g.restoreState();
 
     // legend + readouts
@@ -160,6 +174,7 @@ void ScopeView::paint (juce::Graphics& g)
     juce::String info = juce::String (windowMs, 1) + " ms   x" + juce::String (scale / 0.9f, 1);
     info << (frozen ? "   FROZEN" : (triggered ? "   TRIG" : "   FREE"));
     g.drawText (info, top, juce::Justification::centredRight);
+    paintMs = juce::Time::getMillisecondCounterHiRes() - t0;
 }
 
 // ================================================================ TransferView
@@ -215,7 +230,7 @@ void TransferView::paint (juce::Graphics& g)
     g.setColour (theme::col::lime.withAlpha (0.35f));
     g.strokePath (full, juce::PathStrokeType (1.3f, juce::PathStrokeType::curved));
     if (activeStarted)
-        theme::glowStroke (g, active, theme::col::lime, 2.2f, 1.0f);
+        theme::glowStroke (g, active, theme::col::lime, 2.2f, 1.0f, juce::PathStrokeType::beveled);
 
     // input range markers
     if (pk > 0.001f)

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(RaveFolder VERSION 1.0.0)
+project(RaveFolder VERSION 1.0.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -51,8 +51,8 @@ set(RAVE_SOURCES
     Source/UI/Controls.h
     Source/UI/Displays.cpp
     Source/UI/Displays.h
-    Source/UI/LightShow.cpp
-    Source/UI/LightShow.h)
+    Source/UI/Backdrop.cpp
+    Source/UI/Backdrop.h)
 
 target_sources(RaveFolder PRIVATE ${RAVE_SOURCES})
 target_include_directories(RaveFolder PRIVATE Source)

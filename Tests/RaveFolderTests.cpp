@@ -313,6 +313,42 @@ int main (int argc, char** argv)
         }
     }
 
+    // ---- 9. Editor paint cost. It runs on the host's UI thread (Direct2D on Windows): a frame that takes longer than
+    //          the timer's 33 ms starves the host, which is how 1.0.0 froze Cubase. A tick repaints only what moves.
+    {
+        RaveFolderProcessor p;
+        p.prepareToPlay (fs, 512);
+        p.setCurrentProgram (2);   // GLOWSTICK WOBBLE: the LFO on, so the knobs and glowsticks move too
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+        auto* editor = dynamic_cast<RaveFolderEditor*> (ed.get());
+        for (float scale : { 1.0f, 2.0f })
+        {
+            double full = 0.0, tick = 0.0;
+            const int frames = 60;
+            for (int frame = 0; frame < frames + 5; ++frame)
+            {
+                render (p, fs, 110.0f, 0.7f, 1.0 / 30.0);
+                editor->refresh (1.0f / 30.0f);
+                auto t0 = juce::Time::getMillisecondCounterHiRes();
+                auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, scale);
+                const double f = juce::Time::getMillisecondCounterHiRes() - t0;
+                // a tick: the areas refresh() repaints
+                t0 = juce::Time::getMillisecondCounterHiRes();
+                for (auto r : { juce::Rectangle<int> (32, 112, 592, 252), juce::Rectangle<int> (742, 112, 286, 252),
+                                juce::Rectangle<int> (1010, 404, 26, 140), juce::Rectangle<int> (30, 650, 330, 64),
+                                juce::Rectangle<int> (162, 406, 600, 140), juce::Rectangle<int> (664, 582, 365, 124) })
+                    auto part = ed->createComponentSnapshot (r, true, scale);
+                const double t = juce::Time::getMillisecondCounterHiRes() - t0;
+                if (frame >= 5) { full += f; tick += t; }
+            }
+            full /= frames;
+            tick /= frames;
+            std::printf ("  paint at %.0fx (software renderer): a tick %.1f ms, the whole window %.1f ms\n", scale, tick, full);
+            if (scale == 1.0f)
+                check (tick < 12.0, "a tick's repaint stays well inside the 33 ms frame (" + juce::String (tick, 1) + " ms)");
+        }
+    }
+
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL PASSED" : "FAILED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }
