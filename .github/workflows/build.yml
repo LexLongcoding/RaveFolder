@@ -1,0 +1,138 @@
+# Builds Rave Folder on GitHub's machines - no compiler needed on your computer.
+#   * Every push: Windows, macOS and Linux builds under the run's "Artifacts" (Actions tab).
+#   * To publish a release, push a version tag:  git tag v1.0.1 && git push origin v1.0.1
+#     (or Actions -> "Build Rave Folder" -> "Run workflow" and type a version).
+name: Build Rave Folder
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Release version to publish, e.g. v1.0.1 (leave empty for just a test build)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write   # needed to publish releases
+
+jobs:
+  windows:
+    name: Windows (VST3 + Standalone)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "RaveFolder-Windows"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item -Recurse "build/RaveFolder_artefacts/Release/VST3/Rave Folder.vst3" $out/
+          Copy-Item "build/RaveFolder_artefacts/Release/Standalone/Rave Folder.exe" $out/
+          Copy-Item LICENSE $out/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.md $out/
+          Copy-Item docs/RaveFolder-User-Manual.pdf $out/
+          Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaveFolder-Windows
+          path: RaveFolder-Windows.zip
+
+  macos:
+    name: macOS (VST3 + Standalone, universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G Xcode
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Package
+        run: |
+          out=RaveFolder-macOS
+          mkdir -p $out
+          cp -R "build/RaveFolder_artefacts/Release/VST3/Rave Folder.vst3" $out/
+          cp -R "build/RaveFolder_artefacts/Release/Standalone/Rave Folder.app" $out/
+          # Unsigned build: ad-hoc sign so Apple Silicon will load it.
+          codesign --force --deep -s - "$out/Rave Folder.vst3" "$out/Rave Folder.app"
+          cp LICENSE $out/LICENSE.txt
+          cp THIRD-PARTY-NOTICES.md $out/
+          cp docs/RaveFolder-User-Manual.pdf $out/
+          ditto -c -k --keepParent $out $out.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaveFolder-macOS
+          path: RaveFolder-macOS.zip
+
+  linux:
+    name: Linux (VST3 + Standalone) + tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libgl1-mesa-dev xvfb
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DRAVE_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: |
+          xvfb-run -a "$(find build -type f -name RaveFolderTests -perm -u+x | head -1)" .
+          xvfb-run -a "$(find build -type f -name RaveFolderHostTest -perm -u+x | head -1)" "build/RaveFolder_artefacts/Release/VST3/Rave Folder.vst3"
+      - name: Package
+        run: |
+          out=RaveFolder-Linux-x86_64
+          mkdir -p $out
+          cp -r "build/RaveFolder_artefacts/Release/VST3/Rave Folder.vst3" $out/
+          cp "build/RaveFolder_artefacts/Release/Standalone/Rave Folder" $out/
+          cp LICENSE $out/LICENSE.txt
+          cp THIRD-PARTY-NOTICES.md $out/
+          cp docs/RaveFolder-User-Manual.pdf $out/
+          tar czf $out.tar.gz $out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaveFolder-Linux
+          path: RaveFolder-Linux-x86_64.tar.gz
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_version != '')
+    needs: [ windows, macos, linux ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Name the downloads after the version
+        env:
+          TAG: ${{ inputs.release_version || github.ref_name }}
+        run: |
+          tag="${TAG}"
+          mv dist/RaveFolder-Windows.zip "dist/RaveFolder-${tag}-Windows-x64.zip"
+          mv dist/RaveFolder-macOS.zip "dist/RaveFolder-${tag}-macOS.zip"
+          mv dist/RaveFolder-Linux-x86_64.tar.gz "dist/RaveFolder-${tag}-Linux-x86_64.tar.gz"
+          cp docs/RaveFolder-User-Manual.pdf "dist/RaveFolder-${tag}-User-Manual.pdf"
+          ls -la dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_version || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Rave Folder ${{ inputs.release_version || github.ref_name }}
+          body_path: docs/RELEASE-NOTES.md
+          files: dist/*
