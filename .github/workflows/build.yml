@@ -48,6 +48,9 @@ jobs:
   macos:
     name: macOS (VST3 + Standalone, universal)
     runs-on: macos-latest
+    # GitHub's macOS runners are sometimes out of capacity; don't let that block the release.
+    continue-on-error: true
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Configure
@@ -107,7 +110,10 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_version != '')
+    # Publishes when Windows and Linux succeed; the macOS download is added if that build finished too.
+    if: >-
+      always() && needs.windows.result == 'success' && needs.linux.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_version != ''))
     needs: [ windows, macos, linux ]
     runs-on: ubuntu-latest
     steps:
@@ -124,7 +130,7 @@ jobs:
         run: |
           tag="${TAG}"
           mv dist/RaveFolder-Windows.zip "dist/RaveFolder-${tag}-Windows-x64.zip"
-          mv dist/RaveFolder-macOS.zip "dist/RaveFolder-${tag}-macOS.zip"
+          if [ -f dist/RaveFolder-macOS.zip ]; then mv dist/RaveFolder-macOS.zip "dist/RaveFolder-${tag}-macOS.zip"; else echo "::warning::macOS build missing - re-run the workflow to add it"; fi
           mv dist/RaveFolder-Linux-x86_64.tar.gz "dist/RaveFolder-${tag}-Linux-x86_64.tar.gz"
           cp docs/RaveFolder-User-Manual.pdf "dist/RaveFolder-${tag}-User-Manual.pdf"
           ls -la dist
