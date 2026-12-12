@@ -32,7 +32,6 @@ namespace ids
     inline constexpr const char* modTone  = "mod_tone";
     inline constexpr const char* modMix   = "mod_mix";
     // Display
-    inline constexpr const char* lights    = "lights";
     inline constexpr const char* scopeTime = "scope_time";
 }
 
@@ -115,10 +114,6 @@ namespace params
                                           NormalisableRange<float> (-1.0f, 1.0f), depthDefaults[static_cast<size_t> (t)],
                                           Attr().withStringFromValueFunction (bip)));
 
-        // (the light show's brightness: the light show is gone since 1.0.1, the parameter stays so projects that
-        //  saved it load as before; nothing reads it)
-        add (std::make_unique<Float> (ParameterID { ids::lights, 1 }, "Light Show", NormalisableRange<float> (0.0f, 1.0f), 0.8f,
-                                      Attr().withAutomatable (false).withStringFromValueFunction (pct)));
         add (std::make_unique<Float> (ParameterID { ids::scopeTime, 1 }, "Scope Time", timeRange, 20.0f,
                                       Attr().withAutomatable (false).withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " ms"; })));
         return layout;

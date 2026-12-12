@@ -1,11 +1,17 @@
+## Rave Folder 1.0.2
+
+- Removed a leftover hidden parameter that no longer did anything, so hosts no longer list it. Projects saved with
+  earlier versions load as before.
+- New screenshot in the README and the manual.
+- The sound is unchanged.
+
 ## Rave Folder 1.0.1
 
 **Fixes Cubase freezing** with Rave Folder's window open, most of all next to another animated plugin (such as
-Decu6000). The editor redrew its whole window, with an animated light show, 30 times a second, and one frame took
-longer to draw than the time between frames, so the host's UI thread never got a break.
+Decu6000). The editor redrew its whole window 30 times a second, and one frame took longer to draw than the time
+between frames, so the host's UI thread never got a break.
 
-- The light show (lasers, spotlights, colour cycling) is gone, and so is its LIGHTS knob. The backdrop, logo and
-  glowsticks stay, as a still picture. (The LIGHTS setting in saved projects is kept and simply ignored.)
+- The backdrop, logo and glowsticks are now a still picture, drawn once.
 - The window now draws its still parts once and repaints only what moves: the scope, the fold curve, the meters, the
   LFO orb and the knobs the LFO is moving. In the test suite a frame went from 34 ms to 9 ms (95 ms to 18.5 ms at 2x
   for HiDPI screens).
@@ -23,7 +29,7 @@ longer to draw than the time between frames, so the host's UI thread never got a
 
 ## Rave Folder 1.0.0
 
-First release. A stereo wavefolder with a live oscilloscope, a fold-curve display, a tempo-synced LFO and a rave light show.
+First release. A stereo wavefolder with a live oscilloscope, a fold-curve display and a tempo-synced LFO, in a neon rave look.
 
 **Downloads**
 - **Windows** (64-bit): `RaveFolder-v1.0.0-Windows-x64.zip`. Copy `Rave Folder.vst3` to `C:\Program Files\Common Files\VST3\`
@@ -42,6 +48,6 @@ Each download also includes a standalone app.
 - Oscilloscope (input + output, trigger, auto-zoom, freeze, phosphor trails) and a live fold-curve display
 - LFO: 8 waves, host sync from 4 bars to 1/32 (dotted and triplet) or free 0.02-30 Hz, phase, stereo spread
 - Glowstick mod: LFO depth to DRIVE, FOLD, SYMMETRY, TONE and MIX, with live modulation shown on the knobs
-- 10 presets, and a light show with lasers, spotlights and glowsticks (LIGHTS knob dims or turns it off)
+- 10 presets
 
 Free and open source under the GNU AGPL v3.0 or later.

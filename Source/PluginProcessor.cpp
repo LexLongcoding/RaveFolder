@@ -303,7 +303,7 @@ void RaveFolderProcessor::setCurrentProgram (int index)
         auto* withId = dynamic_cast<juce::RangedAudioParameter*> (param);
         if (withId == nullptr) continue;
         const auto id = withId->getParameterID();
-        if (id == ids::lights || id == ids::scopeTime || id == ids::oversampling) continue;   // display / quality settings stay
+        if (id == ids::scopeTime || id == ids::oversampling) continue;   // display / quality settings stay
 
         float norm = withId->getDefaultValue();
         for (const auto& [key, value] : preset.values)

@@ -38,9 +38,8 @@ unchanged: the same `sin()` transfer, the `1 + FOLD x 7` gain law, `SYM x 0.9` o
 - **Fold curve**: the transfer curve at the current LFO-modulated settings. The part your signal actually reaches is
   lit up, and a spark rides the curve at the current input sample. The display uses the same function as the audio
   code (the tests check that they match).
-- **A light editor**: the window draws its still parts once and repaints only what moves (the scope, the curve, the
+- **An efficient editor**: the window draws its still parts once and repaints only what moves (the scope, the curve, the
   meters, the knobs the LFO is moving), and slows its own frame rate on slow machines, so it never weighs on your DAW.
-  (1.0.0's animated light show is gone: redrawing the whole window 30 times a second could freeze Cubase on Windows.)
 
 **Presets**: INIT, ACID FOLD, GLOWSTICK WOBBLE, LASER SWEEP, WAREHOUSE GRIT, STROBE GATE, SUB HARMONICS,
 HAPPY HARDCORE, CHILL OUT ROOM and BROKEN SPEAKER. Hosts also see them as programs.

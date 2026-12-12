@@ -62,7 +62,7 @@ void RaveKnob::paint (juce::Graphics& g)
         juce::Path arc;
         arc.addCentredArc (centre.x, centre.y, trackR, trackR, 0.0f, juce::jmin (originAngle, valueAngle),
                            juce::jmax (originAngle, valueAngle), true);
-        theme::glowStroke (g, arc, colour, r * 0.11f, 0.75f + 0.25f * pulse + 0.2f * hot);
+        theme::glowStroke (g, arc, colour, r * 0.11f, 0.75f + 0.2f * hot);
     }
 
     // modulation comet

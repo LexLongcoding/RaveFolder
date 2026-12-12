@@ -16,7 +16,6 @@ public:
     std::function<float()> modPosition;
     juce::Colour colour;
     bool bipolar;
-    float pulse = 0.0f;   // 0..1, set by the editor for the light-show breathing
 
 private:
     juce::String label;
